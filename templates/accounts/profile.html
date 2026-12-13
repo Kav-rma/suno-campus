@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My profile - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h4 class="fw-bold mb-1">My profile</h4>
+  <p class="text-muted mb-0 small">Update your details or change your password.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center p-4">
+        <span class="sc-avatar mx-auto mb-3"
+              style="width:72px;height:72px;font-size:1.6rem">{{ user.initials }}</span>
+        <h5 class="fw-bold mb-1">{{ user.display_name }}</h5>
+        <span class="badge sc-badge text-bg-secondary mb-3">{{ user.get_role_display }}</span>
+
+        <ul class="list-group list-group-flush text-start small">
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Username</span><span>{{ user.username }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Email</span><span>{{ user.email }}</span>
+          </li>
+          {% if student_profile %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span class="text-muted">Roll number</span>
+              <span>{{ student_profile.roll_number }}</span>
+            </li>
+          {% endif %}
+          {% if staff_profile %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span class="text-muted">Employee ID</span>
+              <span>{{ staff_profile.employee_id }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between">
+              <span class="text-muted">Department</span>
+              <span>{{ staff_profile.department.name }}</span>
+            </li>
+          {% endif %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Member since</span>
+            <span>{{ user.created_at|date:"d M Y" }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-person me-2"></i>Personal details</div>
+      <div class="card-body p-4">
+        <form method="post" data-validate novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="details">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">First name</label>
+              {{ profile_form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last name</label>
+              {{ profile_form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              {{ profile_form.email }}
+              {% for e in profile_form.email.errors %}
+                <div class="text-danger small">{{ e }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              {{ profile_form.phone }}
+              {% for e in profile_form.phone.errors %}
+                <div class="text-danger small">{{ e }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if student_form %}
+            <hr class="my-4">
+            <h6 class="text-uppercase text-muted small fw-bold mb-3">Academic &amp; hostel</h6>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Course</label>
+                {{ student_form.course }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Year of study</label>
+                {{ student_form.year_of_study }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Hostel block</label>
+                {{ student_form.hostel_block }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Room number</label>
+                {{ student_form.room_number }}
+              </div>
+            </div>
+          {% endif %}
+
+          <button type="submit" class="btn btn-primary px-4">Save changes</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-lock me-2"></i>Change password</div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="password">
+
+          {% if password_form.errors %}
+            <div class="alert alert-danger small">
+              {% for field in password_form %}
+                {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
+              {% endfor %}
+              {% for error in password_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Current password</label>
+              <input type="password" name="old_password" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">New password</label>
+              <input type="password" name="new_password1" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Confirm new password</label>
+              <input type="password" name="new_password2" class="form-control" required>
+            </div>
+          </div>
+          <div class="form-text mb-3">
+            At least 8 characters, not entirely numeric, and not a common password.
+          </div>
+
+          <button type="submit" class="btn btn-outline-primary px-4">Change password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/validation.js' %}"></script>
+{% endblock %}

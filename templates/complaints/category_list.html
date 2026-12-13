@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Categories - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h4 class="fw-bold mb-1">Complaint categories</h4>
+  <p class="text-muted mb-0 small">
+    A category routes a complaint to a department and sets its starting priority.
+  </p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-tags me-2"></i>All categories</div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr><th>Category</th><th>Department</th><th>Default priority</th>
+                <th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+              <tr>
+                <td>
+                  <i class="bi {{ category.icon }} me-2 text-primary"></i>
+                  <span class="fw-semibold">{{ category.name }}</span>
+                  {% if category.description %}
+                    <div class="text-muted" style="font-size:.78rem">{{ category.description }}</div>
+                  {% endif %}
+                </td>
+                <td class="small">{{ category.department.name }}</td>
+                <td>
+                  <span class="badge sc-badge text-bg-light">
+                    {{ category.get_default_priority_display }}
+                  </span>
+                </td>
+                <td>
+                  {% if category.is_active %}
+                    <span class="badge sc-badge text-bg-success">Active</span>
+                  {% else %}
+                    <span class="badge sc-badge text-bg-secondary">Retired</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="{% url 'complaints:category_toggle' category.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                      {% if category.is_active %}Retire{% else %}Restore{% endif %}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">
+                <div class="sc-empty"><i class="bi bi-tags"></i>No categories yet.</div>
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="text-muted small mt-2">
+      Retiring a category hides it from the complaint form but keeps existing
+      complaints intact, which is why categories are never deleted.
+    </p>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle me-2"></i>Add a category</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label sc-required">Name</label>
+            {{ form.name }}
+            {% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label sc-required">Department</label>
+            {{ form.department }}
+            {% for e in form.department.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            {{ form.description }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Icon class</label>
+            {{ form.icon }}
+            <div class="form-text">A Bootstrap Icons name, e.g. bi-wifi.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Default priority</label>
+            {{ form.default_priority }}
+          </div>
+          <div class="form-check mb-3">
+            {{ form.is_active }}
+            <label class="form-check-label small" for="{{ form.is_active.id_for_label }}">Active</label>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Add category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

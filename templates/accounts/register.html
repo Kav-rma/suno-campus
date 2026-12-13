@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Register - SunoCampus{% endblock %}
+{% block body_class %}sc-auth-page{% endblock %}
+{% block main_class %}container py-5{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-10 col-lg-8">
+
+    <div class="text-center text-white mb-4">
+      <a href="{% url 'landing' %}" class="text-white text-decoration-none">
+        <span class="sc-logo mb-2 d-inline-grid" style="width:52px;height:52px;font-size:1.4rem">
+          <i class="bi bi-megaphone-fill"></i>
+        </span>
+        <h3 class="fw-bold mb-0">Suno<span class="fw-light">Campus</span></h3>
+      </a>
+    </div>
+
+    <div class="card sc-auth-card">
+      <div class="card-body p-4 p-md-5">
+        <h5 class="fw-bold mb-1">Create your student account</h5>
+        <p class="text-muted small mb-4">
+          Registration is for students. Staff and administrator accounts are
+          created by the administration.
+        </p>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" data-validate novalidate>
+          {% csrf_token %}
+
+          <h6 class="text-uppercase text-muted small fw-bold mb-3">Account</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="{{ form.username.id_for_label }}" class="form-label sc-required">Username</label>
+              {{ form.username }}
+              <div class="form-text">{{ form.username.help_text }}</div>
+              {% for error in form.username.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.email.id_for_label }}" class="form-label sc-required">Email</label>
+              {{ form.email }}
+              {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.password1.id_for_label }}" class="form-label sc-required">Password</label>
+              {{ form.password1 }}
+              <div class="form-text">At least 8 characters, not entirely numeric.</div>
+              {% for error in form.password1.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.password2.id_for_label }}" class="form-label sc-required">Confirm password</label>
+              {{ form.password2 }}
+              {% for error in form.password2.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <h6 class="text-uppercase text-muted small fw-bold mb-3">Personal details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="{{ form.first_name.id_for_label }}" class="form-label sc-required">First name</label>
+              {{ form.first_name }}
+              {% for error in form.first_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.last_name.id_for_label }}" class="form-label">Last name</label>
+              {{ form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.phone.id_for_label }}" class="form-label">Phone</label>
+              {{ form.phone }}
+              {% for error in form.phone.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.roll_number.id_for_label }}" class="form-label sc-required">Roll number</label>
+              {{ form.roll_number }}
+              {% for error in form.roll_number.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <h6 class="text-uppercase text-muted small fw-bold mb-3">Academic &amp; hostel (optional)</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label for="{{ form.course.id_for_label }}" class="form-label">Course</label>
+              {{ form.course }}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.year_of_study.id_for_label }}" class="form-label">Year of study</label>
+              {{ form.year_of_study }}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.hostel_block.id_for_label }}" class="form-label">Hostel block</label>
+              {{ form.hostel_block }}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.room_number.id_for_label }}" class="form-label">Room number</label>
+              {{ form.room_number }}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2">
+            <i class="bi bi-person-plus me-2"></i>Create account
+          </button>
+        </form>
+
+        <hr class="my-4">
+        <p class="text-center small mb-0 text-muted">
+          Already registered? <a href="{% url 'accounts:login' %}" class="fw-semibold">Log in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/validation.js' %}"></script>
+{% endblock %}

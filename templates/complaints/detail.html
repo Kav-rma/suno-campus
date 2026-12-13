@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ complaint.reference }} - SunoCampus{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Dashboard</a></li>
+    <li class="breadcrumb-item">
+      {% if user.is_student %}
+        <a href="{% url 'complaints:my_complaints' %}">My complaints</a>
+      {% elif user.is_staff_member %}
+        <a href="{% url 'complaints:staff_queue' %}">My queue</a>
+      {% else %}
+        <a href="{% url 'complaints:all_complaints' %}">All complaints</a>
+      {% endif %}
+    </li>
+    <li class="breadcrumb-item active">{{ complaint.reference }}</li>
+  </ol>
+</nav>
+
+<div id="refreshHint" class="alert alert-info alert-dismissible d-none">
+  <i class="bi bi-arrow-clockwise me-2"></i>
+  This complaint was updated.
+  <a href="" onclick="window.location.reload(); return false;" class="alert-link">Reload</a>
+  to see the latest timeline.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<div class="row g-4">
+  <!-- ------------------------- Left: the complaint ------------------------ -->
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <span class="sc-ref">{{ complaint.reference }}</span>
+            <h5 class="fw-bold mt-1 mb-0">{{ complaint.title }}</h5>
+          </div>
+          <div class="text-end" id="liveStatus" data-history-count="{{ history|length }}">
+            <span id="statusBadge" class="badge sc-badge text-bg-{{ complaint.status_colour }}">
+              {{ complaint.get_status_display }}
+            </span>
+            <div class="mt-1">
+              <span id="priorityBadge" class="badge sc-badge text-bg-{{ complaint.priority_colour }}">
+                {{ complaint.get_priority_display }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress mb-4" style="height: 6px;">
+          <div id="progressBar" class="progress-bar bg-{{ complaint.status_colour }}"
+               role="progressbar" style="width: {{ complaint.progress_percent }}%"
+               aria-valuenow="{{ complaint.progress_percent }}"
+               aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+
+        <div class="row g-3 mb-4 small">
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted">Category</div>
+            <div class="fw-semibold">{{ complaint.category.name }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted">Department</div>
+            <div class="fw-semibold">{{ complaint.category.department.name }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted">Location</div>
+            <div class="fw-semibold">{{ complaint.location }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted">Filed by</div>
+            <div class="fw-semibold">{{ complaint.student.display_name }}</div>
+          </div>
+        </div>
+
+        <h6 class="text-uppercase text-muted small fw-bold">Description</h6>
+        <p class="mb-4" style="white-space: pre-line">{{ complaint.description }}</p>
+
+        {% if complaint.image %}
+          <h6 class="text-uppercase text-muted small fw-bold">Attached photograph</h6>
+          <a href="{{ complaint.image.url }}" target="_blank" rel="noopener">
+            <img src="{{ complaint.image.url }}" alt="Complaint photograph"
+                 class="img-fluid rounded border" style="max-height: 320px">
+          </a>
+        {% endif %}
+
+        {% if complaint.resolution_note %}
+          <div class="alert alert-success mt-4 mb-0">
+            <h6 class="fw-bold"><i class="bi bi-check-circle me-2"></i>Resolution</h6>
+            <p class="mb-0 small" style="white-space: pre-line">{{ complaint.resolution_note }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ------------------------- The audit trail ------------------------- -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-2"></i>Timeline</div>
+      <div class="card-body">
+        <ul class="sc-timeline mb-0">
+          {% for entry in history %}
+            <li class="sc-timeline-item">
+              <span class="sc-timeline-dot text-{{ entry.colour }} bg-{{ entry.colour }}"></span>
+              <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong class="small">{{ entry.new_status_label }}</strong>
+                <span class="text-muted" style="font-size:.75rem">
+                  {{ entry.created_at|date:"d M Y, H:i" }}
+                </span>
+              </div>
+              {% if entry.note %}
+                <div class="small text-muted mt-1" style="white-space: pre-line">{{ entry.note }}</div>
+              {% endif %}
+              {% if entry.changed_by %}
+                <div class="text-muted" style="font-size:.75rem">
+                  by {{ entry.changed_by.display_name }}
+                  ({{ entry.changed_by.get_role_display }})
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------- Right: actions -------------------------- -->
+  <div class="col-lg-4">
+
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-info-circle me-2"></i>Details</div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Filed</span>
+          <span>{{ complaint.created_at|date:"d M Y, H:i" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Assigned to</span>
+          <span>
+            {% if complaint.assigned_to %}{{ complaint.assigned_to.display_name }}
+            {% else %}<em class="text-muted">Nobody yet</em>{% endif %}
+          </span>
+        </li>
+        {% if complaint.resolved_at %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Resolved</span>
+            <span>{{ complaint.resolved_at|date:"d M Y, H:i" }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <span class="text-muted">Time taken</span>
+            <span>{{ complaint.resolution_hours }} hours</span>
+          </li>
+        {% endif %}
+        {% if complaint.feedback %}
+          <li class="list-group-item">
+            <div class="text-muted mb-1">Student rating</div>
+            <div class="text-warning">
+              {% for _ in complaint.feedback.stars %}<i class="bi bi-star-fill"></i>{% endfor %}
+              {% for _ in complaint.feedback.empty_stars %}<i class="bi bi-star"></i>{% endfor %}
+              <span class="text-dark ms-1">{{ complaint.feedback.rating }}/5</span>
+            </div>
+            {% if complaint.feedback.comment %}
+              <div class="text-muted mt-1">"{{ complaint.feedback.comment }}"</div>
+            {% endif %}
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    {% comment %} ------------------ STUDENT actions ------------------ {% endcomment %}
+    {% if user.is_student and complaint.student_id == user.id %}
+
+      {% if complaint.is_cancellable %}
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-x-circle me-2"></i>Withdraw</div>
+          <div class="card-body">
+            <p class="small text-muted">
+              You can withdraw this complaint while nobody has started work on it.
+            </p>
+            <form method="post" action="{% url 'complaints:cancel' complaint.pk %}"
+                  onsubmit="return confirm('Withdraw this complaint? This cannot be undone.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                Withdraw complaint
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if complaint.status == 'RESOLVED' %}
+        <div class="card mb-4 border-success">
+          <div class="card-header bg-success-subtle">
+            <i class="bi bi-check-circle me-2"></i>Is it actually fixed?
+          </div>
+          <div class="card-body">
+            {% if complaint.feedback %}
+              <p class="small text-muted mb-0">You have already given feedback. Thank you.</p>
+            {% else %}
+              <a href="{% url 'complaints:feedback' complaint.pk %}"
+                 class="btn btn-success btn-sm w-100 mb-3">
+                <i class="bi bi-star me-2"></i>Yes &mdash; confirm and rate
+              </a>
+              <hr>
+              <p class="small text-muted">Still not fixed? Tell us why and it will be reopened.</p>
+              <form method="post" action="{% url 'complaints:reopen' complaint.pk %}">
+                {% csrf_token %}
+                <textarea name="reason" class="form-control form-control-sm mb-2" rows="3"
+                          minlength="10" required
+                          placeholder="Explain what is still wrong (at least 10 characters)"></textarea>
+                <button type="submit" class="btn btn-outline-warning btn-sm w-100">
+                  Reopen complaint
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    {% comment %} ------------------- STAFF actions ------------------- {% endcomment %}
+    {% if staff_form %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-tools me-2"></i>Update this complaint</div>
+        <div class="card-body">
+          {% if staff_form.fields.new_status.choices %}
+            <form method="post" action="{% url 'complaints:staff_update' complaint.pk %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label class="form-label small">{{ staff_form.new_status.label }}</label>
+                {{ staff_form.new_status }}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small">{{ staff_form.note.label }}</label>
+                {{ staff_form.note }}
+                <div class="form-text">
+                  Required (10+ characters) when resolving or rejecting.
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm w-100">Save update</button>
+            </form>
+          {% else %}
+            <p class="small text-muted mb-0">
+              No further action is possible from the current status.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    {% elif user.is_staff_member and not complaint.assigned_to %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-hand-index me-2"></i>Unclaimed</div>
+        <div class="card-body">
+          <p class="small text-muted">Nobody is handling this yet. Take it on?</p>
+          <form method="post" action="{% url 'complaints:staff_claim' complaint.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm w-100">Claim this complaint</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    {% comment %} ------------------- ADMIN actions ------------------- {% endcomment %}
+    {% if user.is_admin %}
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-person-check me-2"></i>Assignment</div>
+        <div class="card-body">
+          {% if complaint.is_open %}
+            <label class="form-label small">
+              Assign to a {{ complaint.category.department.name }} staff member
+            </label>
+            <select class="form-select form-select-sm mb-3"
+                    data-assign-url="{% url 'complaints:api_assign' complaint.pk %}">
+              <option value="">-- Select staff --</option>
+              {% for staff in assignable_staff %}
+                <option value="{{ staff.pk }}"
+                        {% if staff.pk == complaint.assigned_to_id %}selected{% endif %}>
+                  {{ staff.display_name }} ({{ staff.staff_profile.open_workload }} open)
+                </option>
+              {% empty %}
+                <option value="" disabled>No staff in this department</option>
+              {% endfor %}
+            </select>
+
+            <label class="form-label small">Priority</label>
+            <select class="form-select form-select-sm"
+                    data-priority-url="{% url 'complaints:api_priority' complaint.pk %}">
+              {% for value, label in priorities %}
+                <option value="{{ value }}"
+                        {% if value == complaint.priority %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Both changes are saved immediately via AJAX.</div>
+          {% else %}
+            <p class="small text-muted mb-0">
+              This complaint is {{ complaint.get_status_display|lower }} and can no longer
+              be reassigned.
+            </p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if complaint.is_open %}
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-slash-circle me-2"></i>Reject</div>
+          <div class="card-body">
+            <p class="small text-muted">
+              For duplicates, invalid reports, or issues outside the college's
+              responsibility.
+            </p>
+            <form method="post" action="{% url 'complaints:admin_reject' complaint.pk %}">
+              {% csrf_token %}
+              <textarea name="reason" class="form-control form-control-sm mb-2" rows="2"
+                        minlength="10" required placeholder="Reason (at least 10 characters)"></textarea>
+              <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                Reject complaint
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const STATUS_URL = "{% url 'complaints:api_status' complaint.pk %}";
+</script>
+<script src="{% static 'js/complaints.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Edit department - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:department_list' %}">Departments</a></li>
+        <li class="breadcrumb-item active">{{ department.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-pencil me-2"></i>Edit {{ department.name }}</div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label sc-required">Name</label>
+            {{ form.name }}
+            {% for e in form.name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label sc-required">Code</label>
+            {{ form.code }}
+            {% for e in form.code.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            {{ form.description }}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.is_active }}
+            <label class="form-check-label small" for="{{ form.is_active.id_for_label }}">Active</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">Save changes</button>
+            <a href="{% url 'accounts:department_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

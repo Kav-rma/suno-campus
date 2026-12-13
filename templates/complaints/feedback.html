@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Feedback - {{ complaint.reference }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-star me-2"></i>Rate the resolution</div>
+      <div class="card-body p-4">
+
+        <div class="alert alert-light border">
+          <span class="sc-ref">{{ complaint.reference }}</span>
+          <div class="fw-semibold">{{ complaint.title }}</div>
+          <div class="small text-muted">
+            {{ complaint.category.name }} &middot; resolved
+            {{ complaint.resolved_at|date:"d M Y, H:i" }}
+          </div>
+        </div>
+
+        {% if complaint.resolution_note %}
+          <div class="mb-4">
+            <h6 class="text-uppercase text-muted small fw-bold">What the staff reported</h6>
+            <p class="small mb-0" style="white-space: pre-line">{{ complaint.resolution_note }}</p>
+          </div>
+        {% endif %}
+
+        <form method="post" data-validate novalidate>
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label class="form-label">{{ form.rating.label }}</label>
+            <div class="list-group">
+              {% for radio in form.rating %}
+                <label class="list-group-item d-flex align-items-center gap-2">
+                  {{ radio.tag }}
+                  <span>{{ radio.choice_label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            {% for error in form.rating.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.comment.id_for_label }}" class="form-label">
+              Comment <span class="text-muted fw-normal">(optional)</span>
+            </label>
+            {{ form.comment }}
+          </div>
+
+          <div class="alert alert-info small">
+            <i class="bi bi-info-circle me-2"></i>
+            Submitting feedback closes this complaint. If the problem is not
+            actually fixed, go back and reopen it instead.
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success px-4">
+              <i class="bi bi-check-circle me-2"></i>Submit and close
+            </button>
+            <a href="{{ complaint.get_absolute_url }}" class="btn btn-outline-secondary">Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/validation.js' %}"></script>
+{% endblock %}

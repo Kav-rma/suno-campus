@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Staff Dashboard - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">{{ user.display_name }}</h4>
+    <p class="text-muted mb-0 small">
+      {% if department %}{{ department.name }} department{% else %}
+        <span class="text-danger">No department assigned &mdash; contact the administrator.</span>
+      {% endif %}
+      {% if user.staff_profile.designation %} &middot; {{ user.staff_profile.designation }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'complaints:staff_unassigned' %}" class="btn btn-outline-primary position-relative">
+      <i class="bi bi-hand-index me-2"></i>Open pool
+      {% if unassigned_count %}
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+          {{ unassigned_count }}
+        </span>
+      {% endif %}
+    </a>
+    <a href="{% url 'complaints:staff_queue' %}" class="btn btn-primary">
+      <i class="bi bi-inbox me-2"></i>My queue
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="sc-stat d-flex justify-content-between align-items-start">
+      <div>
+        <div class="sc-stat-value" data-stat="total">{{ stats.total }}</div>
+        <div class="sc-stat-label">Assigned to me</div>
+      </div>
+      <div class="sc-stat-icon bg-primary-subtle text-primary"><i class="bi bi-person-check"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sc-stat d-flex justify-content-between align-items-start">
+      <div>
+        <div class="sc-stat-value text-warning" data-stat="open">{{ stats.open }}</div>
+        <div class="sc-stat-label">Still open</div>
+      </div>
+      <div class="sc-stat-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sc-stat d-flex justify-content-between align-items-start">
+      <div>
+        <div class="sc-stat-value text-primary" data-stat="in_progress">{{ stats.in_progress }}</div>
+        <div class="sc-stat-label">In progress</div>
+      </div>
+      <div class="sc-stat-icon bg-info-subtle text-primary"><i class="bi bi-tools"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sc-stat d-flex justify-content-between align-items-start">
+      <div>
+        <div class="sc-stat-value text-success" data-stat="resolved">{{ stats.resolved }}</div>
+        <div class="sc-stat-label">Completed</div>
+      </div>
+      <div class="sc-stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle me-2"></i>Needs your attention</span>
+        <a href="{% url 'complaints:staff_queue' %}" class="btn btn-sm btn-outline-primary">
+          Full queue
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>Reference</th><th>Complaint</th>
+              <th>Priority</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for complaint in urgent %}
+              <tr>
+                <td>
+                  <a href="{{ complaint.get_absolute_url }}" class="sc-ref text-decoration-none">
+                    {{ complaint.reference }}
+                  </a>
+                </td>
+                <td>
+                  <a href="{{ complaint.get_absolute_url }}"
+                     class="text-decoration-none text-dark fw-semibold">{{ complaint.title }}</a>
+                  <div class="text-muted" style="font-size:.78rem">
+                    <i class="bi bi-geo-alt"></i> {{ complaint.location }} &middot;
+                    {{ complaint.student.display_name }}
+                  </div>
+                </td>
+                <td>
+                  <span class="badge sc-badge text-bg-{{ complaint.priority_colour }}">
+                    {{ complaint.get_priority_display }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge sc-badge text-bg-{{ complaint.status_colour }}">
+                    {{ complaint.get_status_display }}
+                  </span>
+                </td>
+                <td>
+                  {% if complaint.status == 'ASSIGNED' %}
+                    <button class="btn btn-sm btn-outline-primary"
+                            data-status-url="{% url 'complaints:api_set_status' complaint.pk %}"
+                            data-status="IN_PROGRESS">Start</button>
+                  {% elif complaint.status == 'IN_PROGRESS' %}
+                    <button class="btn btn-sm btn-outline-success"
+                            data-status-url="{% url 'complaints:api_set_status' complaint.pk %}"
+                            data-status="RESOLVED">Resolve</button>
+                  {% else %}
+                    <a href="{{ complaint.get_absolute_url }}"
+                       class="btn btn-sm btn-outline-secondary">Open</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">
+                <div class="sc-empty">
+                  <i class="bi bi-check2-all"></i>
+                  Nothing open right now. Your queue is clear.
+                </div>
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if unassigned_count %}
+    <div class="alert alert-warning">
+      <i class="bi bi-hand-index me-2"></i>
+      <strong>{{ unassigned_count }} unclaimed complaint{{ unassigned_count|pluralize }}</strong>
+      in {{ department.name }}.
+      <a href="{% url 'complaints:staff_unassigned' %}" class="alert-link d-block mt-2 small">
+        View the open pool &rarr;
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart me-2"></i>My workload</span>
+        <button class="btn btn-sm btn-link p-0" id="refreshStats" title="Refresh">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+      <div class="card-body">
+        <div id="statusChart">
+          <div class="text-muted small">Loading...</div>
+        </div>
+        <div class="text-muted text-end" style="font-size:.72rem">
+          Updated <span id="statsUpdatedAt">--:--:--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-star me-2"></i>Student satisfaction</div>
+      <div class="card-body text-center">
+        {% if avg_rating %}
+          <div class="display-5 fw-bold text-warning">{{ avg_rating }}</div>
+          <div class="text-muted small">
+            average rating from {{ rating_count }} review{{ rating_count|pluralize }}
+          </div>
+        {% else %}
+          <i class="bi bi-star text-muted fs-1"></i>
+          <p class="text-muted small mb-0 mt-2">No ratings received yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const STATS_URL = "{% url 'dashboard:api_stats' %}";
+</script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/complaints.js' %}"></script>
+{% endblock %}

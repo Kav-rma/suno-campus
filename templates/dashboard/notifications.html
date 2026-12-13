@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h4 class="fw-bold mb-1">Notifications</h4>
+        <p class="text-muted mb-0 small">Everything that has happened to your complaints.</p>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm" id="markAllReadPage">
+        Mark all as read
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="list-group list-group-flush">
+        {% for notification in notifications %}
+          <a href="{% if notification.complaint %}{{ notification.complaint.get_absolute_url }}{% else %}#{% endif %}"
+             class="list-group-item list-group-item-action d-flex gap-3
+                    {% if not notification.is_read %}bg-primary-subtle{% endif %}">
+            <i class="bi {% if notification.is_read %}bi-bell text-muted{% else %}bi-bell-fill text-primary{% endif %} fs-5"></i>
+            <div class="flex-grow-1">
+              <div class="small">{{ notification.message }}</div>
+              <div class="text-muted" style="font-size:.75rem">
+                {{ notification.created_at|date:"d M Y, H:i" }}
+              </div>
+            </div>
+            {% if not notification.is_read %}
+              <span class="badge text-bg-primary align-self-start">New</span>
+            {% endif %}
+          </a>
+        {% empty %}
+          <div class="sc-empty">
+            <i class="bi bi-bell-slash"></i>
+            You have no notifications yet.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById("markAllReadPage").addEventListener("click", function () {
+  SunoCampus.postJSON("{% url 'dashboard:api_notifications_read' %}", {})
+    .then(function () { window.location.reload(); })
+    .catch(function (err) { SunoCampus.toast(err.message, "danger"); });
+});
+</script>
+{% endblock %}

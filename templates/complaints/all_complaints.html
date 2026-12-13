@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}All complaints - SunoCampus{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">All complaints</h4>
+    <p class="text-muted mb-0 small">
+      <span id="resultCount">{{ total }}</span> complaint{{ total|pluralize }} found
+    </p>
+  </div>
+  <div class="btn-group">
+    <a href="{% url 'complaints:all_complaints' %}"
+       class="btn btn-outline-secondary btn-sm {% if not unassigned %}active{% endif %}">
+      Everything
+    </a>
+    <a href="?unassigned=1"
+       class="btn btn-outline-danger btn-sm {% if unassigned %}active{% endif %}">
+      Unassigned only
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body pb-0">
+    {% include "complaints/_filter_bar.html" %}
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr>
+          <th>Reference</th><th>Complaint</th><th>Category</th><th>Status</th>
+          <th>Priority</th><th>Student</th><th>Assigned to</th><th>Filed</th>
+        </tr>
+      </thead>
+      <tbody id="complaintRows" data-scope="admin">
+        {% for complaint in page_obj %}
+          <tr>
+            <td>
+              <a href="{{ complaint.get_absolute_url }}" class="sc-ref text-decoration-none">
+                {{ complaint.reference }}
+              </a>
+            </td>
+            <td>
+              <a href="{{ complaint.get_absolute_url }}"
+                 class="text-decoration-none text-dark fw-semibold">{{ complaint.title }}</a>
+              <div class="text-muted" style="font-size:.78rem">
+                <i class="bi bi-geo-alt me-1"></i>{{ complaint.location }}
+              </div>
+            </td>
+            <td class="small">{{ complaint.category.name }}</td>
+            <td>
+              <span class="badge sc-badge text-bg-{{ complaint.status_colour }}">
+                {{ complaint.get_status_display }}
+              </span>
+            </td>
+            <td>
+              <span class="badge sc-badge text-bg-{{ complaint.priority_colour }}">
+                {{ complaint.get_priority_display }}
+              </span>
+            </td>
+            <td class="small">{{ complaint.student.display_name }}</td>
+            <td class="small">
+              {% if complaint.assigned_to %}{{ complaint.assigned_to.display_name }}
+              {% else %}<span class="text-muted fst-italic">Unassigned</span>{% endif %}
+            </td>
+            <td class="text-muted small text-nowrap">{{ complaint.created_at|date:"d M Y, H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">
+            <div class="sc-empty">
+              <i class="bi bi-inbox"></i>
+              No complaints match these filters.
+            </div>
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body">
+    {% include "complaints/_pagination.html" %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const API_URLS = { list: "{% url 'complaints:api_list' %}" };
+</script>
+<script src="{% static 'js/complaints.js' %}"></script>
+{% endblock %}

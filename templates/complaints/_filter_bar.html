@@ -1,0 +1,35 @@
+{% comment %}
+  Shared filter bar.
+
+  The form has NO action attribute, so a normal submit would reload this same
+  page with the values as query parameters - that is the fallback if JavaScript
+  is off. When JavaScript is on, complaints.js intercepts the submit and fetches
+  JSON instead, so the table updates without a reload.
+{% endcomment %}
+
+<form method="get" id="filterForm" class="row g-2 align-items-end mb-3">
+  <div class="col-md-4">
+    <label class="form-label small mb-1">Search</label>
+    {{ filter_form.q }}
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Status</label>
+    {{ filter_form.status }}
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Priority</label>
+    {{ filter_form.priority }}
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small mb-1">Category</label>
+    {{ filter_form.category }}
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-primary flex-grow-1">
+      <i class="bi bi-search"></i>
+    </button>
+    <button type="button" class="btn btn-outline-secondary" id="filterReset" title="Clear filters">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+</form>
